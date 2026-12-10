@@ -335,6 +335,7 @@
 
   /* ------------------------------------------------------------ story brief */
   function brief() {
+    if (!$('.brief2')) return;
     var s = split($('.brief-copy h2'));
     gsap.from(units(s), { yPercent: 110, duration: 1, stagger: isAR() ? 0.05 : 0.02, ease: 'expo.out', scrollTrigger: { trigger: '.brief2', start: 'top 75%' } });
     gsap.from('.brief-copy .lede, .brief-copy .btn', { y: 30, autoAlpha: 0, duration: 1, stagger: 0.1, ease: 'expo.out', scrollTrigger: { trigger: '.brief2', start: 'top 70%' } });
@@ -379,14 +380,6 @@
      just before, rebuild just after */
   doc.addEventListener('polaready:beforelang', function () { if (started) teardown(); });
   doc.addEventListener('polaready:lang', function () { if (started && !mm) build(); });
-
-  /* a looks card picks its template in the configurator once you land there */
-  doc.addEventListener('click', function (e) {
-    var a = e.target.closest('[data-pick]');
-    if (!a) return;
-    var btn = $('.op-btn[data-src="' + a.getAttribute('data-pick') + '"]');
-    if (btn) setTimeout(function () { btn.click(); }, 1300);
-  });
 
   /* letters must be split with the real fonts in place or the line breaks
      come out wrong; never leave the hero hidden if fonts take too long */
