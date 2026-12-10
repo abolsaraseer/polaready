@@ -136,3 +136,7 @@ h2{font-family:'Fugaz One';font-weight:400;font-size:clamp(24px,4vw,32px);line-h
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 /* CSS transitions fight GSAP entrances in Safari, so they're off while one runs. */
 .animating [data-a],.animating [data-a] *,.animating .rw,.animating .rw *,.rw.animating *{transition:none!important}
+
+/* keyboard focus, in the palette */
+:focus-visible{outline:3px solid #3F7A9C;outline-offset:2px}
+.inp:focus-visible{outline:none}

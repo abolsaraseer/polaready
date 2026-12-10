@@ -330,3 +330,7 @@ textarea.inp{min-height:84px;resize:vertical}
 .lnk{color:var(--glacier);font-weight:800;text-decoration:underline;font-size:13px}
 .prev .stage{min-height:0}
 .dwait{font-style:normal;color:var(--gold);font-weight:800}
+
+/* keyboard focus, in the palette */
+:focus-visible{outline:3px solid #3F7A9C;outline-offset:2px}
+.inp:focus-visible{outline:none}

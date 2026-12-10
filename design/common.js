@@ -116,7 +116,7 @@
       ${bgImg ? `<img class="wbg" src="${bgImg}" alt=""><span class="veil" style="background:${th.bg}"></span>` : `<span class="glow" style="background:radial-gradient(closest-side,${th.accent}30,transparent)"></span>`}
       <div class="wc">${b.mode === 'custom' && b.logo && files?.[b.logo] ? `<img class="logo" src="${files[b.logo]}" alt="">` : `<i class="bear" style="background:${th.text}"></i>`}
       <b style="font-family:${D}">${esc(custom ? (b.welcome_title || '') : 'PolaReady')}</b>${custom ? '' : `<small class="tag" style="font-family:${B}">MADE FOR THE WHITEOUT</small>`}
-      <i class="rl" style="background:${th.text}"></i><small style="font-family:${B};color:${th.muted}">${esc((b.mode === 'custom' && b.welcome_sub) || 'STEP UP — FLASH IN 3, 2, 1')}</small></div></div></div>
+      <i class="rl" style="background:${th.text}"></i><small style="font-family:${B};color:${th.muted}">${esc((b.mode === 'custom' && b.welcome_sub) || 'STEP UP. FLASH IN 3, 2, 1')}</small></div></div></div>
       <div class="pv-ui" style="background:${th.bg};color:${th.text}"><div class="c" style="background:${th.card};box-shadow:inset 0 0 0 1px ${th.line}"><b style="font-family:${B}">Choose a filter</b><small style="color:${th.muted};font-family:${B}">10 looks</small></div>
       <span class="btn1" style="background:${th.accent};color:${th.on_accent};font-family:${B}">Print</span><b class="cd" style="font-family:${D};color:${th.accent}">3</b></div>`;
   }

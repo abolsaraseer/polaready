@@ -21,7 +21,7 @@
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const G = window.gsap;
-  const fmt = (n) => (n == null || isNaN(n) ? '–' : Number(n).toLocaleString('en-US'));
+  const fmt = (n) => (n == null || isNaN(n) ? 'None' : Number(n).toLocaleString('en-US'));
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   const dOf = (iso) => (iso ? new Date(iso) : null);
@@ -62,7 +62,7 @@
     if (els.length) G.fromTo(els, { y: 18, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.6, stagger: 0.045, ease: 'power3.out', clearProps: 'transform,opacity,visibility' });
   };
   const countUp = (el, to, flash) => {
-    if (to == null || isNaN(to)) { el.textContent = '–'; return; }
+    if (to == null || isNaN(to)) { el.textContent = 'None'; return; }
     const from = Number(el.dataset.v ?? 0);
     el.dataset.v = to;
     if (!G || reduce || from === to) { el.textContent = fmt(to); return; }
@@ -302,7 +302,7 @@
     ev.config = { ...DEF(), ...(ev.config || {}) };
     const d = dOf(ev.starts_at);
     const headHTML = `<a class="crumb" href="#/events">${IC.back.replace('<svg', '<svg width="16" height="16"')}All events</a>
-      <div class="top"><div><h1 data-a>${esc(ev.name)}</h1><div class="sub" data-a>${esc([dateLong(d), d && `${timeShort(d)}${ev.ends_at ? '–' + timeShort(dOf(ev.ends_at)) : ''}`, ev.venue, ev.host_name && 'Host: ' + ev.host_name].filter(Boolean).join(' · '))}</div></div>
+      <div class="top"><div><h1 data-a>${esc(ev.name)}</h1><div class="sub" data-a>${esc([dateLong(d), d && `${timeShort(d)}${ev.ends_at ? ' to ' + timeShort(dOf(ev.ends_at)) : ''}`, ev.venue, ev.host_name && 'Host: ' + ev.host_name].filter(Boolean).join(' · '))}</div></div>
       <div class="steps" data-a>${STATUS.map(([k, l], i) => `<button data-s="${k}" class="${ev.status === k ? 'on' : STATUS.findIndex((s) => s[0] === ev.status) > i ? 'done' : ''}">${l}</button>`).join('')}</div></div>
       <div id="bbox" data-a></div>
       <nav class="tabs" data-a><span class="pill"></span>${TABS.map(([k, l]) => `<a href="#/event/${id}/${k}" data-t="${k}">${l}</a>`).join('')}</nav>
@@ -336,7 +336,7 @@
       ['guests', 'Guests', 'booth visits'], ['photos', 'Photos taken', ''], ['papers', 'Papers printed', ''],
       ['paper_left', 'Paper left', ''], ['avg', 'Avg. visit', ''], ['problems', 'Problems', ''], ['last', 'Last visit', ''],
     ];
-    $('#k', t).innerHTML = tiles.map(([k, l]) => `<div class="kpi" data-k="${k}" data-a><span class="flash"></span><small>${l}</small><b>–</b><em>&nbsp;</em></div>`).join('');
+    $('#k', t).innerHTML = tiles.map(([k, l]) => `<div class="kpi" data-k="${k}" data-a><span class="flash"></span><small>${l}</small><b>…</b><em>&nbsp;</em></div>`).join('');
     enter(t);
     let first = true;
     const refresh = async () => {
@@ -359,11 +359,11 @@
       set('papers', Number(s.papers || 0), `${fmt(s.reprints || 0)} reprints${s.failed_prints ? ` · ${s.failed_prints} failed` : ''}`);
       // Pace of the last hour decides how long the paper lasts.
       const hourAgo = Date.now() - 3600e3; const lastHour = (visits || []).filter((x) => new Date(x.started_at) > hourAgo).length;
-      if (s.paper_left == null) set('paper_left', '–', 'enter the start count in Client');
+      if (s.paper_left == null) set('paper_left', 'Not set', 'enter the start count in Client');
       else set('paper_left', Number(s.paper_left), lastHour ? `≈ ${Math.max(0, s.paper_left / lastHour).toFixed(1)} h at this pace` : 'sheets', s.paper_left < 40 ? 'warn' : '');
-      set('avg', s.avg_secs ? `${Math.floor(s.avg_secs / 60)}m ${String(Math.round(s.avg_secs % 60)).padStart(2, '0')}s` : '–', 'Start to print');
+      set('avg', s.avg_secs ? `${Math.floor(s.avg_secs / 60)}m ${String(Math.round(s.avg_secs % 60)).padStart(2, '0')}s` : 'None', 'Start to print');
       set('problems', Number(s.problems || 0) + Number(s.failed_prints || 0), s.problems || s.failed_prints ? 'see below' : 'all good', s.problems || s.failed_prints ? 'bad' : '');
-      set('last', s.last_visit ? timeShort(new Date(s.last_visit)) : '–', s.last_visit ? ago(s.last_visit) : 'no guests yet');
+      set('last', s.last_visit ? timeShort(new Date(s.last_visit)) : 'None', s.last_visit ? ago(s.last_visit) : 'no guests yet');
 
       // Hours across the night, empty hours included so gaps show.
       // Buckets run in real time from the first visit's hour, so a party that
@@ -514,9 +514,9 @@
         ${has ? `<div class="rows">
           <div class="row"><div class="l"><small>Booth</small><b>${b.mode === 'custom' ? 'Their own style' : 'Default'}</b></div>${b.mode === 'custom' ? `<span class="sws">${[b.bg, b.text, b.accent].map((v) => `<i class="sw" style="background:${esc(v)};width:24px;height:24px;display:inline-block"></i>`).join('')}</span>` : ''}</div>
           ${b.mode === 'custom' ? `<div class="row"><div class="l"><small>Logo · font</small><b>${b.logo ? 'Uploaded' : 'Default'} · ${esc(D.FONTS[b.font || 'fugaz'][0])}</b></div></div>
-          <div class="row"><div class="l"><small>Welcome screen</small><b>${esc(b.welcome_title || '—')}</b></div></div>` : ''}
-          <div class="row"><div class="l"><small>Names · date</small><b>${esc(x.names || '—')} · ${esc(x.date_text || '—')}</b></div></div>
-          <div class="row"><div class="l"><small>Message</small><b>${esc(x.message || '—')}</b></div></div>
+          <div class="row"><div class="l"><small>Welcome screen</small><b>${esc(b.welcome_title || 'Not set')}</b></div></div>` : ''}
+          <div class="row"><div class="l"><small>Names · date</small><b>${esc(x.names || 'Not set')} · ${esc(x.date_text || 'Not set')}</b></div></div>
+          <div class="row"><div class="l"><small>Message</small><b>${esc(x.message || 'Not set')}</b></div></div>
           <div class="row"><div class="l"><small>Paper</small><b>${p.mode === 'template' ? `Their design · ${(p.windows || []).length} photos` : `Colour · ${p.photo_count || 4} photos`}</b></div></div></div>
           ${ev.design_status === 'approved' ? `<div class="acts" style="margin-top:16px"><button class="btn ghost" id="reopen">Unlock: let them edit again</button></div>` : ''}`
         : `<div class="soft" style="font-size:14px">Nothing yet. When the client starts, their choices show up here.</div>`}
@@ -695,17 +695,17 @@
     if (error) return fail(error);
     const evName = (id) => evs?.find((e) => e.id === id)?.name;
     const on = (b) => b.last_seen && Date.now() - new Date(b.last_seen) < 3 * 60e3;
-    v.innerHTML = `<div class="top"><div><h1 data-a>Booths</h1><div class="sub" data-a>Each iPad gets its own key. Type it once in the booth's Settings → Cloud.</div></div>
+    v.innerHTML = `<div class="top"><div><h1 data-a>Booths</h1><div class="sub" data-a>Each iPad gets its own key. Type it once in the booth's Settings, then Cloud.</div></div>
       <div class="acts" data-a><button class="btn" id="add">${IC.plus.replace('<svg', '<svg width="18" height="18"')}Add a booth</button></div></div>
       ${(booths || []).length ? `<div class="grid3">${booths.map((b) => `<div class="card" data-a><h3><span><span class="dot ${on(b) ? 'on' : ''}"></span>${esc(b.name)}</span>${on(b) ? '<span class="st live">Online</span>' : ''}</h3>
         <div class="rows"><div class="row"><div class="l"><small>Event</small><b>${b.active_event_id ? `<a href="#/event/${b.active_event_id}/overview">${esc(evName(b.active_event_id) || 'Unknown')}</a>` : 'None'}</b></div></div>
         <div class="row"><div class="l"><small>Last seen</small><b>${ago(b.last_seen)}</b></div></div>
-        <div class="row"><div class="l"><small>App</small><b>${esc(b.app_version || '–')}</b></div></div></div>
+        <div class="row"><div class="l"><small>App</small><b>${esc(b.app_version || 'Unknown')}</b></div></div></div>
         <div class="acts" style="margin-top:12px"><button class="btn ghost sm" data-rk="${b.id}">New key</button><button class="btn danger sm" data-rm="${b.id}">Remove</button></div></div>`).join('')}</div>`
         : `<div class="card empty" data-a><div class="mk"></div><b>No booths yet</b>Add your iPad, then send an event to it.</div>`}`;
     enter(v);
     const showKey = (name, key) => {
-      const m = modal(`<h2>${esc(name)}'s key</h2><div class="sub">On the iPad open <b>Settings → Cloud</b> and type this key. It's shown only once, but you can make a new one any time.</div>
+      const m = modal(`<h2>${esc(name)}'s key</h2><div class="sub">On the iPad open <b>Settings, then Cloud</b> and type this key. It's shown only once, but you can make a new one any time.</div>
         <div class="key">${groupKey(key)}</div><div class="acts"><button class="btn ghost" id="ck">Copy</button><button class="btn" data-close>Done</button></div>`);
       if (G && !reduce) G.from($('.key', m.el), { letterSpacing: '0.4em', opacity: 0, duration: 0.9, ease: 'power3.out', delay: 0.15 });
       $('#ck', m.el).onclick = () => { navigator.clipboard?.writeText(groupKey(key)); toast('Key copied'); };

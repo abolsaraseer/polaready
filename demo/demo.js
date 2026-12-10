@@ -331,7 +331,7 @@
     },
     review: function (panel) {
       h5(panel, 'Ready');
-      hint(panel, 'This is the real print layout — nothing more happens to it besides paper in a real booth.');
+      hint(panel, 'This is the real print layout. In the booth, this exact strip comes out on paper.');
       var save = document.createElement('button'); save.type = 'button'; save.className = 'lux-btn filled'; save.style.width = '100%';
       save.textContent = 'Save your photo ↓';
       save.addEventListener('click', doSave);
@@ -369,7 +369,7 @@
       a.href = url; a.download = 'polaready-test-' + Date.now() + '.jpg';
       document.body.appendChild(a); a.click(); a.remove();
       btn.disabled = false; btn.textContent = was;
-      toast('Saved — check your downloads');
+      toast('Saved to your downloads');
     });
   }
 
