@@ -282,7 +282,18 @@
      under reduced motion, where the native cursor is left alone. */
   function setupCursor() {
     if (reduced || !window.matchMedia || !window.matchMedia('(hover:hover) and (pointer:fine)').matches) return;
-    var paw = doc.createElement('div'); paw.className = 'cursor-paw'; paw.innerHTML = PAW; doc.body.appendChild(paw);
+    /* the paw is a stack of layers: a navy base, then one layer per surface
+       under the pointer, each cut to that surface's exact outline and filled
+       in the right tone for it. Crossing an edge between a dark and a light
+       area, the paw splits along that edge: half cream, half navy. */
+    var paw = doc.createElement('div'); paw.className = 'cursor-paw';
+    var NL = 7, layers = [];
+    for (var li = 0; li < NL; li++) {
+      var ly = doc.createElement('div'); ly.className = 'paw-l'; ly.innerHTML = '<div class="paw-r">' + PAW + '</div>';
+      paw.appendChild(ly); layers.push(ly);
+    }
+    layers[0].classList.add('base');
+    doc.body.appendChild(paw);
     var ring = doc.createElement('div'); ring.className = 'cursor-ring'; doc.body.appendChild(ring);
     var label = doc.createElement('span'); label.className = 'cursor-label'; ring.appendChild(label);
     doc.body.classList.add('cursor-on');
@@ -291,10 +302,96 @@
       mx = e.clientX; my = e.clientY;
       if (!seen) { rx = mx; ry = my; lastX = mx; seen = true; }
     });
+    var styleCache = null;
+    function cs(el) { var c = styleCache.get(el); if (!c) { c = getComputedStyle(el); styleCache.set(el, c); } return c; }
+    function rgba(str) { var m = str.match(/[\d.]+/g); return m ? m.map(Number) : [0, 0, 0, 0]; }
+    /* the first element at a point that actually paints a background */
+    function surfaceAt(x, y) {
+      var el = doc.elementFromPoint(x, y);
+      while (el && el.nodeType === 1) {
+        var c = rgba(cs(el).backgroundColor);
+        if ((c.length < 4 ? 1 : c[3]) >= 0.5) return el;
+        el = el.parentElement;
+      }
+      return doc.documentElement;
+    }
+    function isDark(el) {
+      var c = rgba(cs(el).backgroundColor);
+      if (c.length >= 4 && c[3] < 0.5) return false;
+      var lin = function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+      return 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]) < 0.3;
+    }
+    /* which of two surfaces paints on top */
+    function order(a, b) {
+      if (a.contains(b)) return -1;
+      if (b.contains(a)) return 1;
+      var ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+      var l = Math.max(ra.left, rb.left), r = Math.min(ra.right, rb.right), t = Math.max(ra.top, rb.top), bt = Math.min(ra.bottom, rb.bottom);
+      if (l < r && t < bt) {
+        var list = doc.elementsFromPoint((l + r) / 2, (t + bt) / 2);
+        for (var i = 0; i < list.length; i++) {
+          if (a.contains(list[i])) return 1;
+          if (b.contains(list[i])) return -1;
+        }
+      }
+      return a.compareDocumentPosition(b) & 4 ? -1 : 1;
+    }
+    /* a surface's box in paw-local pixels, rounded to whole pixels so the
+       edge where two layers meet is crisp, with its corner radius */
+    function box(el, ox, oy) {
+      var r = el.getBoundingClientRect(), st = cs(el);
+      var x = Math.round(r.left - ox), y = Math.round(r.top - oy), x2 = Math.round(r.right - ox), y2 = Math.round(r.bottom - oy);
+      var w = x2 - x, h = y2 - y, rad = st.borderTopLeftRadius || '0';
+      var rv = rad.indexOf('%') > -1 ? Math.min(w, h) * parseFloat(rad) / 100 : parseFloat(rad) || 0;
+      return { x: x, y: y, w: w, h: h, r: Math.max(0, Math.min(rv, w / 2, h / 2)) };
+    }
+    function rr(b) {
+      var x = b.x, y = b.y, w = b.w, h = b.h, r = b.r;
+      if (!r) return 'M' + x + ' ' + y + 'H' + (x + w) + 'V' + (y + h) + 'H' + x + 'Z';
+      var a = ' ' + r + ' ' + r + ' 0 0 1 ';
+      return 'M' + (x + r) + ' ' + y + 'H' + (x + w - r) + 'A' + a + (x + w) + ' ' + (y + r) + 'V' + (y + h - r) +
+        'A' + a + (x + w - r) + ' ' + (y + h) + 'H' + (x + r) + 'A' + a + x + ' ' + (y + h - r) + 'V' + (y + r) + 'A' + a + (x + r) + ' ' + y + 'Z';
+    }
+    /* the part of b that lies inside o: whole (corners kept) or cut square */
+    function within(b, o) {
+      var x = Math.max(b.x, o.x), y = Math.max(b.y, o.y), x2 = Math.min(b.x + b.w, o.x + o.w), y2 = Math.min(b.y + b.h, o.y + o.h);
+      if (x2 <= x || y2 <= y) return null;
+      if (x === b.x && y === b.y && x2 === b.x + b.w && y2 === b.y + b.h) return b;
+      return { x: x, y: y, w: x2 - x, h: y2 - y, r: 0 };
+    }
+    var HALF = 17, REACH = 28;
+    function paint() {
+      styleCache = new Map();
+      var found = [];
+      for (var gy = 0; gy < 5; gy++) for (var gx = 0; gx < 5; gx++) {
+        var px = mx - REACH + gx * REACH / 2, py = my - REACH + gy * REACH / 2;
+        if (px < 0 || py < 0 || px >= innerWidth || py >= innerHeight) continue;
+        var sf = surfaceAt(px, py);
+        if (found.indexOf(sf) < 0) found.push(sf);
+      }
+      found.sort(order);
+      if (found.length > NL - 1) found = found.slice(found.length - (NL - 1));
+      var ox = mx - HALF, oy = my - HALF;
+      var boxes = found.map(function (el) { return box(el, ox, oy); });
+      layers[0].style.display = found.length ? 'none' : '';
+      for (var i = 1; i < NL; i++) {
+        var el = found[i - 1], ly = layers[i];
+        if (!el) { ly.style.display = 'none'; continue; }
+        /* each layer leaves holes where a higher layer paints, so every bit
+           of the paw is drawn exactly once: no seams, no outline */
+        var own = boxes[i - 1], d = rr(own);
+        for (var j = i; j < boxes.length; j++) { var hb = within(boxes[j], own); if (hb) d += rr(hb); }
+        ly.style.display = '';
+        ly.classList.toggle('dk', isDark(el));
+        ly.style.clipPath = "path(evenodd, '" + d + "')";
+      }
+    }
     function loop() {
       /* lean into horizontal movement, ease back upright when still */
       tilt = lerp(tilt, clamp((mx - lastX) * 1.6, -28, 28), 0.18); lastX = mx;
-      paw.style.transform = 'translate3d(' + mx + 'px,' + my + 'px,0) translate(-50%,-50%) rotate(' + tilt.toFixed(1) + 'deg)';
+      paw.style.transform = 'translate3d(' + (mx - HALF) + 'px,' + (my - HALF) + 'px,0)';
+      paw.style.setProperty('--tilt', tilt.toFixed(1) + 'deg');
+      if (seen) paint();
       rx = lerp(rx, mx, 0.18); ry = lerp(ry, my, 0.18);
       ring.style.transform = 'translate3d(' + rx.toFixed(1) + 'px,' + ry.toFixed(1) + 'px,0) translate(-50%,-50%)';
       requestAnimationFrame(loop);
@@ -317,7 +414,8 @@
     doc.addEventListener('mousedown', function (e) {
       doc.body.classList.add('cursor-down');
       var p = doc.createElement('span');
-      p.className = 'pawprint'; p.innerHTML = PAW; p.setAttribute('aria-hidden', 'true');
+      styleCache = new Map();
+      p.className = 'pawprint' + (isDark(surfaceAt(e.clientX, e.clientY)) ? ' dk' : ''); p.innerHTML = PAW; p.setAttribute('aria-hidden', 'true');
       p.style.left = e.clientX + 'px'; p.style.top = e.clientY + 'px';
       p.style.setProperty('--r', (tilt + (Math.random() * 16 - 8)).toFixed(1) + 'deg');
       doc.body.appendChild(p);

@@ -74,17 +74,19 @@ h1,h2,h3,h4{margin:0;font-weight:400;text-wrap:balance}
    script every frame, so every size/colour change lives on the svg inside,
    never on the wrapper's transform */
 .cursor-paw,.cursor-ring{position:fixed;top:0;left:0;pointer-events:none;z-index:600;will-change:transform}
-.cursor-paw{width:34px;height:34px;color:var(--navy);transition:opacity .2s}
-/* the paw never has an outline; the soft shadow keeps it readable */
+.cursor-paw{width:34px;height:34px;transition:opacity .2s;filter:drop-shadow(0 3px 4px rgba(20,30,45,.35))}
+/* the paw never has an outline. Each layer is cut to one surface under the
+   pointer (see setupCursor) and takes that surface's tone. */
+.cursor-paw .paw-l{position:absolute;inset:0;color:var(--navy)}
+.cursor-paw .paw-l.dk{color:var(--cream)}
+.cursor-paw .paw-r{width:100%;height:100%;transform:rotate(var(--tilt,0deg))}
 .cursor-paw svg{display:block;width:100%;height:100%;fill:currentColor;stroke:none;
-  overflow:visible;transform-origin:50% 60%;filter:drop-shadow(0 3px 4px rgba(20,30,45,.3));transition:transform .35s cubic-bezier(.34,1.56,.64,1),color .25s}
-body.cursor-hover .cursor-paw{color:var(--glacier)}
+  overflow:visible;transform-origin:50% 60%;transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
+body.cursor-hover .cursor-paw .paw-l{color:var(--glacier)}
+body.cursor-hover .cursor-paw .paw-l.dk{color:#8fc2df}
 body.cursor-hover .cursor-paw svg{transform:scale(1.4)}
 body.cursor-down .cursor-paw svg{transform:scale(.78,.68);transition-duration:.12s}
 body.cursor-down.cursor-hover .cursor-paw svg{transform:scale(1.1,.95)}
-body.on-dark .cursor-paw{color:var(--cream)}
-body.on-dark.cursor-hover .cursor-paw{color:#8fc2df}
-body.on-dark .cursor-paw svg{filter:drop-shadow(0 3px 5px rgba(0,0,0,.45))}
 /* the label disc rides beside the paw, below-right, only over [data-cursor] */
 .cursor-ring{width:84px;height:84px;margin:46px 0 0 46px;border-radius:50%;background:var(--glacier);display:grid;place-items:center;
   opacity:0;scale:.3;transition:opacity .25s,scale .4s cubic-bezier(.34,1.56,.64,1)}
@@ -95,7 +97,7 @@ html[dir="rtl"] .cursor-ring{margin:46px 0 0 -46px}
 .pawprint{position:fixed;z-index:599;width:26px;height:26px;margin:-13px 0 0 -13px;pointer-events:none;color:var(--glacier);
   transform:rotate(var(--r,0deg));animation:pawprint 1.4s ease-out forwards}
 .pawprint svg{display:block;width:100%;height:100%;fill:currentColor;stroke:none}
-body.on-dark .pawprint{color:#8fc2df}
+.pawprint.dk{color:#8fc2df}
 @keyframes pawprint{0%{opacity:0;scale:1.5}12%{opacity:.75;scale:1}70%{opacity:.45}100%{opacity:0;scale:.92}}
 
 /* ---------------------------------------------------------- film grain
